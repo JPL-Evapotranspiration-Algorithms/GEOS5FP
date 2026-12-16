@@ -44,7 +44,7 @@ Halverson, G. H. (2026). GEOS5FP: Near-real-time GEOS-5 FP near-surface meteorol
   * [Variable Aliases](#variable-aliases)
   * [Spatial & Temporal Resolution](#spatial--temporal-resolution)
   * [Programmatic Variable Discovery](#programmatic-variable-discovery)
-* [Known Issues & Operational Notes](#known-issues--operational-notes)
+* [Known Issues & Future Work](#known-issues--future-work)
 * [Release History & Technical Evolution](#release-history--technical-evolution)
 * [Data Source & Data Product Citation](#data-source--data-product-citation)
 
@@ -346,42 +346,42 @@ Variables are defined in `GEOS5FP/variables.csv` (direct GEOS-5 FP variables) an
 
 | Variable Name | Description | GEOS-5 FP Product | Raw Variable | Units |
 | :--- | :--- | :--- | :--- | :--- |
-| `SM`, `SFMC` | Top layer soil moisture | `tavg1_2d_lnd_Nx` | `SFMC` | fraction ($	ext{m}^3\,	ext{m}^{-3}$) |
-| `LAI` | Leaf area index | `tavg1_2d_lnd_Nx` | `LAI` | $	ext{m}^2\,	ext{m}^{-2}$ |
-| `LHLAND` | Latent heat flux over land | `tavg1_2d_lnd_Nx` | `LHLAND` | $	ext{W}\,	ext{m}^{-2}$ |
-| `EFLUX` | Total latent energy flux | `tavg1_2d_flx_Nx` | `EFLUX` | $	ext{W}\,	ext{m}^{-2}$ |
+| `SM`, `SFMC` | Top layer soil moisture | `tavg1_2d_lnd_Nx` | `SFMC` | fraction ($\text{m}^3\,\text{m}^{-3}$) |
+| `LAI` | Leaf area index | `tavg1_2d_lnd_Nx` | `LAI` | $\text{m}^2\,\text{m}^{-2}$ |
+| `LHLAND` | Latent heat flux over land | `tavg1_2d_lnd_Nx` | `LHLAND` | $\text{W}\,\text{m}^{-2}$ |
+| `EFLUX` | Total latent energy flux | `tavg1_2d_flx_Nx` | `EFLUX` | $\text{W}\,\text{m}^{-2}$ |
 
 #### Temperature
 
 | Variable Name | Description | GEOS-5 FP Product | Raw Variable | Units |
 | :--- | :--- | :--- | :--- | :--- |
-| `Ta`, `Ta_K` | Air temperature at 2 m | `tavg1_2d_slv_Nx` | `T2M` | $	ext{K}$ |
-| `Ts`, `Ts_K` | Surface skin temperature | `tavg1_2d_slv_Nx` | `TS` | $	ext{K}$ |
-| `Tmin`, `Tmin_K` | Minimum air temperature at 2 m | `inst3_2d_asm_Nx` | `T2MMIN` | $	ext{K}$ |
+| `Ta`, `Ta_K` | Air temperature at 2 m | `tavg1_2d_slv_Nx` | `T2M` | $\text{K}$ |
+| `Ts`, `Ts_K` | Surface skin temperature | `tavg1_2d_slv_Nx` | `TS` | $\text{K}$ |
+| `Tmin`, `Tmin_K` | Minimum air temperature at 2 m | `inst3_2d_asm_Nx` | `T2MMIN` | $\text{K}$ |
 
 #### Pressure and Humidity
 
 | Variable Name | Description | GEOS-5 FP Product | Raw Variable | Units |
 | :--- | :--- | :--- | :--- | :--- |
-| `PS` | Surface pressure | `tavg1_2d_slv_Nx` | `PS` | $	ext{Pa}$ |
-| `Q` | Specific humidity at 2 m | `tavg1_2d_slv_Nx` | `QV2M` | $	ext{kg}\,	ext{kg}^{-1}$ |
+| `PS` | Surface pressure | `tavg1_2d_slv_Nx` | `PS` | $\text{Pa}$ |
+| `Q` | Specific humidity at 2 m | `tavg1_2d_slv_Nx` | `QV2M` | $\text{kg}\,\text{kg}^{-1}$ |
 
 #### Wind
 
 | Variable Name | Description | GEOS-5 FP Product | Raw Variable | Units |
 | :--- | :--- | :--- | :--- | :--- |
-| `U2M` | Eastward wind component at 2 m | `inst3_2d_asm_Nx` | `U2M` | $	ext{m}\,	ext{s}^{-1}$ |
-| `V2M` | Northward wind component at 2 m | `inst3_2d_asm_Nx` | `V2M` | $	ext{m}\,	ext{s}^{-1}$ |
+| `U2M` | Eastward wind component at 2 m | `inst3_2d_asm_Nx` | `U2M` | $\text{m}\,\text{s}^{-1}$ |
+| `V2M` | Northward wind component at 2 m | `inst3_2d_asm_Nx` | `V2M` | $\text{m}\,\text{s}^{-1}$ |
 
 #### Atmospheric Composition
 
 | Variable Name | Description | GEOS-5 FP Product | Raw Variable | Units |
 | :--- | :--- | :--- | :--- | :--- |
-| `vapor_kgsqm` | Total precipitable water vapor | `inst3_2d_asm_Nx` | `TQV` | $	ext{kg}\,	ext{m}^{-2}$ |
-| `vapor_gccm` | Total precipitable water vapor | `inst3_2d_asm_Nx` | `TQV` | $	ext{g}\,	ext{cm}^{-2}$ (`TQV / 10`) |
-| `ozone_dobson` | Total column ozone | `inst3_2d_asm_Nx` | `TO3` | Dobson units ($	ext{DU}$) |
-| `ozone_cm` | Total column ozone | `inst3_2d_asm_Nx` | `TO3` | $	ext{cm-atm}$ (`TO3 / 1000`) |
-| `CO2SC`, `Ca` | Atmospheric $	ext{CO}_2$ surface concentration | `tavg3_2d_chm_Nx` | `CO2SC` | $	ext{ppmv}$ |
+| `vapor_kgsqm` | Total precipitable water vapor | `inst3_2d_asm_Nx` | `TQV` | $\text{kg}\,\text{m}^{-2}$ |
+| `vapor_gccm` | Total precipitable water vapor | `inst3_2d_asm_Nx` | `TQV` | $\text{g}\,\text{cm}^{-2}$ (`TQV / 10`) |
+| `ozone_dobson` | Total column ozone | `inst3_2d_asm_Nx` | `TO3` | Dobson units ($\text{DU}$) |
+| `ozone_cm` | Total column ozone | `inst3_2d_asm_Nx` | `TO3` | $\text{cm-atm}$ (`TO3 / 1000`) |
+| `CO2SC`, `Ca` | Atmospheric $\text{CO}_2$ surface concentration | `tavg3_2d_chm_Nx` | `CO2SC` | $\text{ppmv}$ |
 | `AOT` | Aerosol optical thickness (total extinction) | `tavg3_2d_aer_Nx` | `TOTEXTTAU` | dimensionless |
 | `COT` | Cloud optical thickness | `tavg1_2d_rad_Nx` | `TAUTOT` | dimensionless |
 
@@ -389,42 +389,42 @@ Variables are defined in `GEOS5FP/variables.csv` (direct GEOS-5 FP variables) an
 
 | Variable Name | Description | GEOS-5 FP Product | Raw Variable | Units |
 | :--- | :--- | :--- | :--- | :--- |
-| `SWin` | Net surface downward shortwave flux | `tavg1_2d_rad_Nx` | `SWGNT` | $	ext{W}\,	ext{m}^{-2}$ |
-| `SWTDN` | Top-of-atmosphere incident shortwave flux | `tavg1_2d_rad_Nx` | `SWTDN` | $	ext{W}\,	ext{m}^{-2}$ |
-| `PARDR` | Surface downward direct beam PAR flux | `tavg1_2d_lnd_Nx` | `PARDR` | $	ext{W}\,	ext{m}^{-2}$ |
-| `PARDF` | Surface downward diffuse PAR flux | `tavg1_2d_lnd_Nx` | `PARDF` | $	ext{W}\,	ext{m}^{-2}$ |
+| `SWin` | Net surface downward shortwave flux | `tavg1_2d_rad_Nx` | `SWGNT` | $\text{W}\,\text{m}^{-2}$ |
+| `SWTDN` | Top-of-atmosphere incident shortwave flux | `tavg1_2d_rad_Nx` | `SWTDN` | $\text{W}\,\text{m}^{-2}$ |
+| `PARDR` | Surface downward direct beam PAR flux | `tavg1_2d_lnd_Nx` | `PARDR` | $\text{W}\,\text{m}^{-2}$ |
+| `PARDF` | Surface downward diffuse PAR flux | `tavg1_2d_lnd_Nx` | `PARDF` | $\text{W}\,\text{m}^{-2}$ |
 
 #### Albedo Components
 
 | Variable Name | Description | GEOS-5 FP Product | Raw Variable | Units |
 | :--- | :--- | :--- | :--- | :--- |
-| `ALBEDO` | Total surface albedo | `tavg1_2d_rad_Nx` | `ALBEDO` | fraction ($0	ext{--}1$) |
-| `ALBVISDR` | Direct beam visible surface albedo | `tavg1_2d_rad_Nx` | `ALBVISDR` | fraction ($0	ext{--}1$) |
-| `ALBVISDF` | Diffuse beam visible surface albedo | `tavg1_2d_rad_Nx` | `ALBVISDF` | fraction ($0	ext{--}1$) |
-| `ALBNIRDR` | Direct beam near-infrared surface albedo | `tavg1_2d_rad_Nx` | `ALBNIRDR` | fraction ($0	ext{--}1$) |
-| `ALBNIRDF` | Diffuse beam near-infrared surface albedo | `tavg1_2d_rad_Nx` | `ALBNIRDF` | fraction ($0	ext{--}1$) |
+| `ALBEDO` | Total surface albedo | `tavg1_2d_rad_Nx` | `ALBEDO` | fraction ($0\text{--}1$) |
+| `ALBVISDR` | Direct beam visible surface albedo | `tavg1_2d_rad_Nx` | `ALBVISDR` | fraction ($0\text{--}1$) |
+| `ALBVISDF` | Diffuse beam visible surface albedo | `tavg1_2d_rad_Nx` | `ALBVISDF` | fraction ($0\text{--}1$) |
+| `ALBNIRDR` | Direct beam near-infrared surface albedo | `tavg1_2d_rad_Nx` | `ALBNIRDR` | fraction ($0\text{--}1$) |
+| `ALBNIRDF` | Diffuse beam near-infrared surface albedo | `tavg1_2d_rad_Nx` | `ALBNIRDF` | fraction ($0\text{--}1$) |
 
 ### Computed / Derived Variables
 
 | Variable Name | Description | Formula / Dependencies | Units |
 | :--- | :--- | :--- | :--- |
-| `Ta_C` | Air temperature at 2 m in Celsius | $T_a - 273.15$ (`Ta_K`) | $^{\circ}	ext{C}$ |
-| `Tmin_C` | Minimum air temperature at 2 m in Celsius | $T_{\min} - 273.15$ (`Tmin_K`) | $^{\circ}	ext{C}$ |
-| `RH` | Relative humidity (Magnus-Tetens formulation) | Derived from `Q`, `PS`, `Ta` | fraction ($0	ext{--}1$) |
-| `SVP_Pa` | Saturated vapor pressure | $610.8 \exp\!\left(rac{17.27\, T_{a,C}}{T_{a,C} + 237.3}ight)$ (`Ta`) | $	ext{Pa}$ |
-| `Ea_Pa` | Actual vapor pressure | $	ext{RH} 	imes 	ext{SVP}_{	ext{Pa}}$ (`Q`, `PS`, `Ta`) | $	ext{Pa}$ |
-| `VPD_kPa` | Vapor pressure deficit | $\max(	ext{SVP}_{	ext{Pa}} - E_{a,	ext{Pa}},\, 0) / 1000$ (`Q`, `PS`, `Ta`) | $	ext{kPa}$ |
-| `Td_K` | Dew point temperature in Kelvin | $T_a - (100 - 100 \cdot 	ext{RH}) / 5$ (`Q`, `PS`, `Ta`) | $	ext{K}$ |
-| `Td_C` | Dew point temperature in Celsius | $T_{d,K} - 273.15$ (`Q`, `PS`, `Ta`) | $^{\circ}	ext{C}$ |
-| `wind_speed_mps` | Horizontal wind speed magnitude at 2 m | $\sqrt{U_{2	ext{M}}^2 + V_{2	ext{M}}^2}$ (`U2M`, `V2M`) | $	ext{m}\,	ext{s}^{-1}$ |
-| `PAR_proportion` | Visible / PAR direct albedo fraction | $	ext{ALBVISDR} / 	ext{ALBEDO}$ | fraction ($0	ext{--}1$) |
-| `NIR_proportion` | Near-infrared direct albedo fraction | $	ext{ALBNIRDR} / 	ext{ALBEDO}$ | fraction ($0	ext{--}1$) |
-| `PAR_albedo` | Combined direct + diffuse visible/PAR albedo | $	ext{ALBVISDR} + 	ext{ALBVISDF}$ | fraction ($0	ext{--}1$) |
-| `NIR_albedo` | Combined direct + diffuse NIR albedo | $	ext{ALBNIRDR} + 	ext{ALBNIRDF}$ | fraction ($0	ext{--}1$) |
-| `albedo_visible` | Visible surface albedo | `ALBVISDR` | fraction ($0	ext{--}1$) |
-| `albedo_NIR` | Near-infrared surface albedo | `ALBNIRDR` | fraction ($0	ext{--}1$) |
+| `Ta_C` | Air temperature at 2 m in Celsius | $T_a - 273.15$ (`Ta_K`) | $^{\circ}\text{C}$ |
+| `Tmin_C` | Minimum air temperature at 2 m in Celsius | $T_{\min} - 273.15$ (`Tmin_K`) | $^{\circ}\text{C}$ |
+| `RH` | Relative humidity (Magnus-Tetens formulation) | Derived from `Q`, `PS`, `Ta` | fraction ($0\text{--}1$) |
+| `SVP_Pa` | Saturated vapor pressure | $610.8 \exp\!\left(\frac{17.27\, T_{a,C}}{T_{a,C} + 237.3}\right)$ (`Ta`) | $\text{Pa}$ |
+| `Ea_Pa` | Actual vapor pressure | $\text{RH} \times \text{SVP}_{\text{Pa}}$ (`Q`, `PS`, `Ta`) | $\text{Pa}$ |
+| `VPD_kPa` | Vapor pressure deficit | $\max(\text{SVP}_{\text{Pa}} - E_{a,\text{Pa}},\, 0) / 1000$ (`Q`, `PS`, `Ta`) | $\text{kPa}$ |
+| `Td_K` | Dew point temperature in Kelvin | $T_a - (100 - 100 \cdot \text{RH}) / 5$ (`Q`, `PS`, `Ta`) | $\text{K}$ |
+| `Td_C` | Dew point temperature in Celsius | $T_{d,K} - 273.15$ (`Q`, `PS`, `Ta`) | $^{\circ}\text{C}$ |
+| `wind_speed_mps` | Horizontal wind speed magnitude at 2 m | $\sqrt{U_{2\text{M}}^2 + V_{2\text{M}}^2}$ (`U2M`, `V2M`) | $\text{m}\,\text{s}^{-1}$ |
+| `PAR_proportion` | Visible / PAR direct albedo fraction | $\text{ALBVISDR} / \text{ALBEDO}$ | fraction ($0\text{--}1$) |
+| `NIR_proportion` | Near-infrared direct albedo fraction | $\text{ALBNIRDR} / \text{ALBEDO}$ | fraction ($0\text{--}1$) |
+| `PAR_albedo` | Combined direct + diffuse visible/PAR albedo | $\text{ALBVISDR} + \text{ALBVISDF}$ | fraction ($0\text{--}1$) |
+| `NIR_albedo` | Combined direct + diffuse NIR albedo | $\text{ALBNIRDR} + \text{ALBNIRDF}$ | fraction ($0\text{--}1$) |
+| `albedo_visible` | Visible surface albedo | `ALBVISDR` | fraction ($0\text{--}1$) |
+| `albedo_NIR` | Near-infrared surface albedo | `ALBNIRDR` | fraction ($0\text{--}1$) |
 
-*(Note: `NDVI` is also available as a raster method `GEOS5FP_connection.NDVI(time_UTC, geometry)` computed from `LAI` via* $	ext{clip}(1.05 - e^{-0.5 \cdot 	ext{LAI}}, 0, 1)$*.)*
+*(Note: `NDVI` is also available as a raster method `GEOS5FP_connection.NDVI(time_UTC, geometry)` computed from `LAI` via* $\text{clip}(1.05 - e^{-0.5 \cdot \text{LAI}}, 0, 1)$*.)*
 
 ### Variable Aliases
 
@@ -434,13 +434,13 @@ Variables are defined in `GEOS5FP/variables.csv` (direct GEOS-5 FP variables) an
 | `Ta` | `Ta_K` | Air temperature at 2 m in Kelvin |
 | `Ts` | `Ts_K` | Surface temperature in Kelvin |
 | `Tmin` | `Tmin_K` | Minimum temperature at 2 m in Kelvin |
-| `Ca` | `CO2SC` | Atmospheric $	ext{CO}_2$ concentration in ppmv |
+| `Ca` | `CO2SC` | Atmospheric $\text{CO}_2$ concentration in ppmv |
 | `vapor_kgsqm` / `vapor_gccm` | `TQV` | Precipitable water vapor (`vapor_gccm` scaled by $0.1$) |
 | `ozone_dobson` / `ozone_cm` | `TO3` | Total column ozone (`ozone_cm` scaled by $0.001$) |
 
 ### Spatial & Temporal Resolution
 
-* **Native Spatial Grid:** Global latitude/longitude grid (`EPSG:4326`) at $0.3125^{\circ}$ longitude $	imes$ $0.25^{\circ}$ latitude ($pprox 27.4	ext{ km}$).
+* **Native Spatial Grid:** Global latitude/longitude grid (`EPSG:4326`) at $0.3125^{\circ}$ longitude $\times$ $0.25^{\circ}$ latitude ($\approx 27.4\text{ km}$).
 * **Temporal Cadence:**
   * `tavg1_*`: Hourly time-averaged granules centered at `:30` past each hour (`00:30`, `01:30`, ..., `23:30` UTC).
   * `tavg3_*`: 3-hourly time-averaged granules centered at `01:30`, `04:30`, `07:30`, `10:30`, `13:30`, `16:30`, `19:30`, `22:30` UTC.
@@ -456,9 +456,9 @@ print("Computed variables:", sorted(COMPUTED_VARIABLES))
 print("Unit transformations:", sorted(VARIABLE_TRANSFORMATIONS.keys()))
 ```
 
-## Known Issues & Operational Notes
+## Known Issues & Future Work
 
-* **Gridded time-series queries (`#92`):** `time_range=(start, end)` queries via `.query()` are supported for `Point`, `MultiPoint`, and `GeoDataFrame` targets. Gridded `RasterGrid` / `RasterGeometry` queries require a single `time_UTC` timestamp.
+* **Future work — Gridded raster time-series queries (`#92`):** `time_range=(start, end)` queries via `.query()` are currently supported for `Point`, `MultiPoint`, and `GeoDataFrame` targets. Gridded `RasterGrid` / `RasterGeometry` queries require a single `time_UTC` timestamp; multi-timestep raster time-series support over `time_range` is tracked as optional future work (`#92`) outside the output-invariant `v2.28.0` ECOSTRESS Collection 3 scaling release.
 * **OPeNDAP server availability:** Point, time-series, and batch table queries rely on NASA NCCS's OPeNDAP service (`opendap.nccs.nasa.gov`), which can occasionally experience transient timeouts or `504 Gateway Time-out` errors. Both `query_geos5fp_point` and `query_geos5fp_point_multi` include automatic jittered exponential-backoff retry logic (`retries=3`), bounded concurrency semaphores, and scoped socket timeouts; you can also initialize `GEOS5FPConnection(allow_fallback=True)` to fall back to HTTP `.nc4` granule downloads for single-point queries.
 * **Granule `.lock` files & shared cache:** Concurrent downloads create `<granule>.nc4.lock` files alongside cached granules in `download_directory` using an NFS/GPFS-safe `_FileLock` with automatic stale-lock eviction (`stale_lock_seconds=180.0s`), and cache remote directory listings under `<download_directory>/.cache/listings/`.
 
@@ -477,14 +477,14 @@ print("Unit transformations:", sorted(VARIABLE_TRANSFORMATIONS.keys()))
 5. **Query Modularization, Pooch Staged Downloads, GDAL Independence & Query Parity (`v2.12.0` – `v2.27.0`, Jan 2026 – Nov 2026):**
    Extracted `query()` into `GEOS5FP/query.py`; standardized single-variable non-raster queries to return `numpy.ndarray`; fixed `tavg3` expected-hour intervals (`[1.5, 4.5, ..., 22.5]`); migrated downloads to `pooch.HTTPDownloader` with out-of-tree staging (`pooch.os_cache("GEOS5FP")` with read-only container fallback to `tempfile.gettempdir()`), atomic cross-device publication, and inter-process file locks; added pure-`netCDF4` reading and validation fallbacks when GDAL's `gdal_HDF5.so` plugin is absent; unified `MultiPoint` batch unpacking, `return_dict` gridded outputs, `allow_fallback` point interpolation, `Td_C`, and all 15 computed variables across all `.query()` modes; and restored `VARIABLE_TRANSFORMATIONS` (`vapor_gccm` `/ 10.0`, `ozone_cm` `/ 1000.0`) on gridded raster queries.
 6. **HPC/PGE Concurrency Scaling, Lock-Free Cache Hits & Shared Metadata Caching (`v2.28.0`, Dec 2026):**
-   Eliminated unconditional `.nc4` file locks and subprocess fork storms on cache hits via lock-free in-process `netCDF4` fast-path validation; implemented NFS/GPFS-safe `_FileLock` with `O_CREAT | O_EXCL` stale-lock fallback; added shared on-disk directory listing caches with TTL, per-instance in-memory raster caching, pre-commit NetCDF4 validation, atomic corrupt-file quarantine, `Client-Id: JPL-ECOSTRESS-C3-PGE` headers, bounded HTTP/OPeNDAP semaphores, and jittered exponential backoff (`#86`–`#91`).
+   Scoped strictly to output-invariant ECOSTRESS Collection 3 performance improvements (`#86`–`#91`): eliminated unconditional `.nc4` file locks and subprocess fork storms on cache hits via lock-free in-process `netCDF4` fast-path validation; implemented NFS/GPFS-safe `_FileLock` with `O_CREAT | O_EXCL` stale-lock fallback; added shared on-disk directory listing caches with TTL, per-instance in-memory raster caching, pre-commit NetCDF4 validation, atomic corrupt-file quarantine, `Client-Id: JPL-ECOSTRESS-C3-PGE` headers, bounded HTTP/OPeNDAP semaphores, and jittered exponential backoff.
 
 ### Complete Release Log
 
 | Version | Date (UTC) | Summary |
 | :--- | :--- | :--- |
-| **`v2.28.0`** | 2026-12-15 | Added lock-free fast-path cache hits with in-process `netCDF4` validation (`#86`), NFS/GPFS-safe `_FileLock` with `O_CREAT | O_EXCL` stale-lock eviction (`#87`), shared on-disk directory listing cache with TTL (`#88`), per-instance in-memory raster cache (`#89`), `Client-Id: JPL-ECOSTRESS-C3-PGE` headers with bounded semaphores and jittered backoff (`#90`), and atomic quarantine of corrupt `.nc4` files (`#91`). |
-| **`v2.27.0`** | 2026-11-23 | Applied `VARIABLE_TRANSFORMATIONS` in `GEOS5FPConnection.variable()` for raster / `interpolate()` results so `vapor_gccm()` (`TQV / 10.0` in $	ext{g cm}^{-2}$) and `ozone_cm()` (`TO3 / 1000.0` in $	ext{cm}$) apply unit conversions consistently across gridded raster and point queries (`#83`). |
+| **`v2.28.0`** | 2026-12-15 | Scoped to output-invariant ECOSTRESS Collection 3 performance scaling (`#86`–`#91`): added lock-free fast-path cache hits with in-process `netCDF4` validation (`#86`), NFS/GPFS-safe `_FileLock` with `O_CREAT \| O_EXCL` stale-lock eviction (`#87`), shared on-disk directory listing cache with TTL (`#88`), per-instance in-memory raster cache (`#89`), `Client-Id: JPL-ECOSTRESS-C3-PGE` headers with bounded semaphores and jittered backoff (`#90`), and atomic quarantine of corrupt `.nc4` files (`#91`). |
+| **`v2.27.0`** | 2026-11-23 | Applied `VARIABLE_TRANSFORMATIONS` in `GEOS5FPConnection.variable()` for raster / `interpolate()` results so `vapor_gccm()` (`TQV / 10.0` in $\text{g cm}^{-2}$) and `ozone_cm()` (`TO3 / 1000.0` in $\text{cm}$) apply unit conversions consistently across gridded raster and point queries (`#83`). |
 | **`v2.26.0`** | 2026-11-23 | Unpacked `MultiPoint` geometries in spatio-temporal batch `.query()` (`#74`); added writable `tempfile.gettempdir()` fallback when `pooch.os_cache()` is read-only (`#75`); added explicit `return_dict` option to `.query()` for gridded geometries (`#76`); honored `allow_fallback=True` on single-timestamp point `.query()` calls (`#77`); added `Td_C()` and computed `'Td_C'` (`#78`); routed `COMPUTED_VARIABLES` in `GEOS5FPConnection.variable()` (`#79`); added deprecated `wind_speed()` wrapper delegating to `wind_speed_mps()` (`#80`); and preserved `point_index` in `MultiPoint` `time_range` queries (`#81`). |
 | **`v2.25.0`** | 2026-11-23 | Unified single-element sequence & `variables=` alias handling on gridded geometries (`#60`); added multi-variable raster `dict[str, Raster]` returns (`#65`) and standalone `query()` raster support (`#66`); implemented all 14 `COMPUTED_VARIABLES` across batch, point, and time-series modes (`#61`, `#62`); applied `vapor_gccm` and `ozone_cm` unit transformations (`#63`) and linear temporal interpolation in batch queries (`#64`); scoped socket timeouts with thread locking and added retry backoff to `query_geos5fp_point_multi` (`#67`); added TTL expiration and `refresh=True` invalidation to directory listing caches (`#68`); deprecated `save_products` and hardened `HEAD` checks (`#69`); relocated root scripts to `examples/`, converted root point tests to mocked unit tests (`#70`), and moved script-only packages to optional dependencies (`#71`). |
 | **`v2.24.0`** | 2026-11-17 | Added direct `netCDF4` reading (`_read_via_netcdf4`) and validation (`_validate_with_netcdf4`) fallbacks when `gdal_HDF5.so` is unavailable; fixed subprocess `ImportError` JSON serialization; added inter-process file locking (`_granule_file_lock`) and `albedo_visible`/`albedo_NIR` computed variables; set `requires-python = ">=3.11"`. |
