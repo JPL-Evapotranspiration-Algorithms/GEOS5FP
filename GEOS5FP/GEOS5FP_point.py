@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional, Tuple, Union
 import logging
+import random
 import socket
 import threading
 import time
@@ -19,12 +20,15 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
+from .constants import DEFAULT_MAX_CONCURRENT_REQUESTS
+
 logger = logging.getLogger(__name__)
 
 # Suppress xarray SerializationWarning about ambiguous reference dates in GEOS-5 FP files
 warnings.filterwarnings('ignore', message='.*Ambiguous reference date string.*')
 
 _SOCKET_TIMEOUT_LOCK = threading.Lock()
+_OPENDAP_SEMAPHORE = threading.Semaphore(DEFAULT_MAX_CONCURRENT_REQUESTS)
 
 
 @dataclass
@@ -56,27 +60,31 @@ def _run_with_socket_timeout(timeout_seconds: float, func, *args, **kwargs):
 
 
 def _retry_opendap_call(func, *, retries: int = 3, retry_delay: float = 10.0, **kwargs):
-    """Execute an OPeNDAP query helper with retry/backoff logic."""
+    """Execute an OPeNDAP query helper with exponential backoff + jitter."""
     last_error = None
     for attempt in range(retries):
         try:
-            return func(**kwargs)
+            with _OPENDAP_SEMAPHORE:
+                return func(**kwargs)
         except Exception as e:
             last_error = e
             error_msg = str(e).lower()
-            is_timeout = any(keyword in error_msg for keyword in [
-                'timeout', '504', 'gateway', 'timed out', 'time-out'
+            is_transient = any(keyword in error_msg for keyword in [
+                'timeout', '429', '500', '502', '503', '504', 'gateway', 'timed out', 'time-out'
             ])
 
             if attempt < retries - 1:
-                if is_timeout:
-                    logger.warning(f"OPeNDAP timeout/gateway error (attempt {attempt + 1}/{retries})")
+                if is_transient:
+                    logger.warning(f"OPeNDAP transient/gateway error (attempt {attempt + 1}/{retries}): {e}")
                 else:
                     logger.warning(f"OPeNDAP query failed (attempt {attempt + 1}/{retries}): {e}")
 
-                delay = retry_delay * 2 if is_timeout else retry_delay
-                logger.info(f"Retrying in {delay:.0f} seconds...")
-                time.sleep(delay)
+                base_delay = retry_delay * (2 ** attempt)
+                jitter = random.uniform(0.0, min(2.0, retry_delay * 0.25 + 0.1)) if retry_delay > 0 else 0.0
+                delay = base_delay + jitter
+                logger.info(f"Retrying in {delay:.1f} seconds...")
+                if delay > 0:
+                    time.sleep(delay)
             else:
                 logger.error(f"OPeNDAP query failed after {retries} attempts: {e}")
                 raise

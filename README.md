@@ -11,7 +11,7 @@ NASA Jet Propulsion Laboratory 329G
 If you use the `GEOS5FP` Python package in your research or software, please cite it as:
 
 ```text
-Halverson, G. H. (2026). GEOS5FP: Near-real-time GEOS-5 FP near-surface meteorology in Python (Version 2.27.0) [Computer software]. NASA Jet Propulsion Laboratory. https://github.com/JPL-Evapotranspiration-Algorithms/GEOS5FP
+Halverson, G. H. (2026). GEOS5FP: Near-real-time GEOS-5 FP near-surface meteorology in Python (Version 2.28.0) [Computer software]. NASA Jet Propulsion Laboratory. https://github.com/JPL-Evapotranspiration-Algorithms/GEOS5FP
 ```
 
 **BibTeX:**
@@ -21,7 +21,7 @@ Halverson, G. H. (2026). GEOS5FP: Near-real-time GEOS-5 FP near-surface meteorol
   author       = {Halverson, Gregory H.},
   title        = {{GEOS5FP}: Near-real-time {GEOS-5 FP} near-surface meteorology in {Python}},
   year         = {2026},
-  version      = {2.27.0},
+  version      = {2.28.0},
   institution  = {NASA Jet Propulsion Laboratory},
   url          = {https://github.com/JPL-Evapotranspiration-Algorithms/GEOS5FP}
 }
@@ -84,12 +84,16 @@ from GEOS5FP import GEOS5FP, GEOS5FPConnection
 
 ```python
 GEOS5FP_connection = GEOS5FPConnection(
-    download_directory="~/data/GEOS5FP",  # Final destination for downloaded .nc4 granules
+    download_directory="~/data/GEOS5FP",   # Final destination for downloaded .nc4 granules
     remote="https://portal.nccs.nasa.gov/datashare/gmao/geos-fp/das",
     verbose=True,
-    use_opendap=True,         # Use OPeNDAP for fast point/table queries
-    allow_fallback=False,     # Set True to fall back to HTTP granule downloads if OPeNDAP fails
-    listing_ttl_seconds=600,  # Cache remote directory listings for 10 minutes
+    use_opendap=True,          # Use OPeNDAP for fast point/table queries
+    allow_fallback=False,      # Set True to fall back to HTTP granule downloads if OPeNDAP fails
+    listing_ttl_seconds=600,   # Cache remote directory listings for 10 minutes
+    cache_ttl_seconds=600,     # Shared on-disk listing cache TTL (seconds)
+    lock_timeout_seconds=60.0, # Bounded NFS/GPFS lock acquisition timeout
+    client_id="JPL-ECOSTRESS-C3-PGE",
+    max_concurrent_requests=8,
 )
 ```
 
@@ -105,9 +109,9 @@ print(granule.filename)
 
 How granule downloads and validation work:
 
-* **Out-of-tree Pooch staging with read-only container fallback:** Downloads use `pooch.HTTPDownloader` (1 MiB chunks, 120s timeout, verified HTTPS). Each download attempt stages network chunks inside a fresh temporary directory under `pooch.os_cache("GEOS5FP")` (automatically falling back to `tempfile.gettempdir()` when `$HOME` is read-only in containerized HPC environments), outside the configured `download_directory`.
-* **Atomic publication & inter-process locking:** Once the network transfer finishes, the completed file is published to `download_directory` via atomic `os.replace` (with a cross-filesystem temporary copy fallback) under an exclusive inter-process file lock (`_granule_file_lock`).
-* **Crash-isolated NetCDF4 validation:** Every existing or newly downloaded `.nc4` granule is validated via `validate_GEOS5FP_NetCDF_file()` using `netCDF4.Dataset` inside an isolated subprocess (`use_subprocess=True` by default). This protects parent Python workflows from low-level C++ `SIGABRT` or segmentation faults in HDF5/GDAL libraries if a truncated file is encountered.
+* **Lock-free fast-path cache hits & double-checked locking:** Existing `.nc4` granules are validated in-process via `netCDF4.Dataset` (`use_subprocess=False`) before acquiring any advisory lock, eliminating lock contention across hundreds of concurrent HPC workers. On a cache miss, workers acquire an NFS/GPFS-safe `_FileLock` (`fcntl.flock` polling with `O_CREAT | O_EXCL` stale-lock fallback), re-verify inside the lock, and commit atomically via `os.replace()`.
+* **Out-of-tree Pooch staging with read-only container fallback:** Downloads use `pooch.HTTPDownloader` (1 MiB chunks, 120s timeout, verified HTTPS, `Client-Id` header). Each download attempt stages network chunks inside a fresh temporary directory under `pooch.os_cache("GEOS5FP")` (automatically falling back to `tempfile.gettempdir()` when `$HOME` is read-only in containerized HPC environments), outside the configured `download_directory`, and validates NetCDF4 integrity prior to atomic publication.
+* **Corrupt granule quarantine & crash-isolated validation:** Invalid or corrupted `.nc4` files are atomically quarantined (`<filename>.corrupt.<pid>.<ns>`) before removal. `validate_GEOS5FP_NetCDF_file()` also supports subprocess isolation (`use_subprocess=True`) for untrusted external files.
 
 You can also validate files or directories directly:
 
@@ -454,9 +458,9 @@ print("Unit transformations:", sorted(VARIABLE_TRANSFORMATIONS.keys()))
 
 ## Known Issues & Operational Notes
 
-* **Gridded time-series queries:** `time_range=(start, end)` queries via `.query()` are supported for `Point`, `MultiPoint`, and `GeoDataFrame` targets. Gridded `RasterGrid` / `RasterGeometry` queries require a single `time_UTC` timestamp.
-* **OPeNDAP server availability:** Point, time-series, and batch table queries rely on NASA NCCS's OPeNDAP service (`opendap.nccs.nasa.gov`), which can occasionally experience transient timeouts or `504 Gateway Time-out` errors. Both `query_geos5fp_point` and `query_geos5fp_point_multi` include automatic exponential-backoff retry logic (`retries=3`) and scoped socket timeouts; you can also initialize `GEOS5FPConnection(allow_fallback=True)` to fall back to HTTP `.nc4` granule downloads for single-point queries.
-* **Granule `.lock` files:** Concurrent downloads create `<granule>.nc4.lock` files alongside cached granules in `download_directory` to prevent multi-process write collisions.
+* **Gridded time-series queries (`#92`):** `time_range=(start, end)` queries via `.query()` are supported for `Point`, `MultiPoint`, and `GeoDataFrame` targets. Gridded `RasterGrid` / `RasterGeometry` queries require a single `time_UTC` timestamp.
+* **OPeNDAP server availability:** Point, time-series, and batch table queries rely on NASA NCCS's OPeNDAP service (`opendap.nccs.nasa.gov`), which can occasionally experience transient timeouts or `504 Gateway Time-out` errors. Both `query_geos5fp_point` and `query_geos5fp_point_multi` include automatic jittered exponential-backoff retry logic (`retries=3`), bounded concurrency semaphores, and scoped socket timeouts; you can also initialize `GEOS5FPConnection(allow_fallback=True)` to fall back to HTTP `.nc4` granule downloads for single-point queries.
+* **Granule `.lock` files & shared cache:** Concurrent downloads create `<granule>.nc4.lock` files alongside cached granules in `download_directory` using an NFS/GPFS-safe `_FileLock` with automatic stale-lock eviction (`stale_lock_seconds=180.0s`), and cache remote directory listings under `<download_directory>/.cache/listings/`.
 
 ## Release History & Technical Evolution
 
@@ -471,12 +475,15 @@ print("Unit transformations:", sorted(VARIABLE_TRANSFORMATIONS.keys()))
 4. **OPeNDAP Point Queries, Vectorized Tables & Computed Variables (`v2.0.0` – `v2.11.0`, Nov 2025 – Dec 2025):**
    Introduced `GEOS5FP_point.py` (`query_geos5fp_point` and `query_geos5fp_point_multi`) using `xarray` and `netCDF4` against NASA's OPeNDAP server, centralized variable definitions in `GEOS5FP/variables.csv`, implemented vectorized spatio-temporal batching (`targets_df`, coordinate grouping, `cluster_times`), added computed meteorological variables (`RH`, `Ta_C`, `Ea_Pa`, `SVP_Pa`, `VPD_kPa`, `Td_K`, `wind_speed_mps`, albedo proportions), added `pandas.Series` / `DatetimeIndex` / array `time_UTC` support, disabled remote CF decoding to prevent OPeNDAP hangs, and implemented 7-day temporal chunking for long time-series queries.
 5. **Query Modularization, Pooch Staged Downloads, GDAL Independence & Query Parity (`v2.12.0` – `v2.27.0`, Jan 2026 – Nov 2026):**
-   Extracted `query()` into `GEOS5FP/query.py`; standardized single-variable non-raster queries to return `numpy.ndarray`; fixed `tavg3` expected-hour intervals (`[1.5, 4.5, ..., 22.5]`); migrated downloads to `pooch.HTTPDownloader` with out-of-tree staging (`pooch.os_cache("GEOS5FP")` with read-only container fallback to `tempfile.gettempdir()`), atomic cross-device publication, and inter-process file locks (`_granule_file_lock`); added pure-`netCDF4` reading and validation fallbacks when GDAL's `gdal_HDF5.so` plugin is absent; unified `MultiPoint` batch unpacking, `return_dict` gridded outputs, `allow_fallback` point interpolation, `Td_C`, and all 15 computed variables across all `.query()` modes; and restored `VARIABLE_TRANSFORMATIONS` (`vapor_gccm` `/ 10.0`, `ozone_cm` `/ 1000.0`) on gridded raster queries.
+   Extracted `query()` into `GEOS5FP/query.py`; standardized single-variable non-raster queries to return `numpy.ndarray`; fixed `tavg3` expected-hour intervals (`[1.5, 4.5, ..., 22.5]`); migrated downloads to `pooch.HTTPDownloader` with out-of-tree staging (`pooch.os_cache("GEOS5FP")` with read-only container fallback to `tempfile.gettempdir()`), atomic cross-device publication, and inter-process file locks; added pure-`netCDF4` reading and validation fallbacks when GDAL's `gdal_HDF5.so` plugin is absent; unified `MultiPoint` batch unpacking, `return_dict` gridded outputs, `allow_fallback` point interpolation, `Td_C`, and all 15 computed variables across all `.query()` modes; and restored `VARIABLE_TRANSFORMATIONS` (`vapor_gccm` `/ 10.0`, `ozone_cm` `/ 1000.0`) on gridded raster queries.
+6. **HPC/PGE Concurrency Scaling, Lock-Free Cache Hits & Shared Metadata Caching (`v2.28.0`, Dec 2026):**
+   Eliminated unconditional `.nc4` file locks and subprocess fork storms on cache hits via lock-free in-process `netCDF4` fast-path validation; implemented NFS/GPFS-safe `_FileLock` with `O_CREAT | O_EXCL` stale-lock fallback; added shared on-disk directory listing caches with TTL, per-instance in-memory raster caching, pre-commit NetCDF4 validation, atomic corrupt-file quarantine, `Client-Id: JPL-ECOSTRESS-C3-PGE` headers, bounded HTTP/OPeNDAP semaphores, and jittered exponential backoff (`#86`–`#91`).
 
 ### Complete Release Log
 
 | Version | Date (UTC) | Summary |
 | :--- | :--- | :--- |
+| **`v2.28.0`** | 2026-12-15 | Added lock-free fast-path cache hits with in-process `netCDF4` validation (`#86`), NFS/GPFS-safe `_FileLock` with `O_CREAT | O_EXCL` stale-lock eviction (`#87`), shared on-disk directory listing cache with TTL (`#88`), per-instance in-memory raster cache (`#89`), `Client-Id: JPL-ECOSTRESS-C3-PGE` headers with bounded semaphores and jittered backoff (`#90`), and atomic quarantine of corrupt `.nc4` files (`#91`). |
 | **`v2.27.0`** | 2026-11-23 | Applied `VARIABLE_TRANSFORMATIONS` in `GEOS5FPConnection.variable()` for raster / `interpolate()` results so `vapor_gccm()` (`TQV / 10.0` in $	ext{g cm}^{-2}$) and `ozone_cm()` (`TO3 / 1000.0` in $	ext{cm}$) apply unit conversions consistently across gridded raster and point queries (`#83`). |
 | **`v2.26.0`** | 2026-11-23 | Unpacked `MultiPoint` geometries in spatio-temporal batch `.query()` (`#74`); added writable `tempfile.gettempdir()` fallback when `pooch.os_cache()` is read-only (`#75`); added explicit `return_dict` option to `.query()` for gridded geometries (`#76`); honored `allow_fallback=True` on single-timestamp point `.query()` calls (`#77`); added `Td_C()` and computed `'Td_C'` (`#78`); routed `COMPUTED_VARIABLES` in `GEOS5FPConnection.variable()` (`#79`); added deprecated `wind_speed()` wrapper delegating to `wind_speed_mps()` (`#80`); and preserved `point_index` in `MultiPoint` `time_range` queries (`#81`). |
 | **`v2.25.0`** | 2026-11-23 | Unified single-element sequence & `variables=` alias handling on gridded geometries (`#60`); added multi-variable raster `dict[str, Raster]` returns (`#65`) and standalone `query()` raster support (`#66`); implemented all 14 `COMPUTED_VARIABLES` across batch, point, and time-series modes (`#61`, `#62`); applied `vapor_gccm` and `ozone_cm` unit transformations (`#63`) and linear temporal interpolation in batch queries (`#64`); scoped socket timeouts with thread locking and added retry backoff to `query_geos5fp_point_multi` (`#67`); added TTL expiration and `refresh=True` invalidation to directory listing caches (`#68`); deprecated `save_products` and hardened `HEAD` checks (`#69`); relocated root scripts to `examples/`, converted root point tests to mocked unit tests (`#70`), and moved script-only packages to optional dependencies (`#71`). |

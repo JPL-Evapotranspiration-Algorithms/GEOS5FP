@@ -1,5 +1,7 @@
+import errno
 import logging
 import os
+import time
 from datetime import datetime
 from os.path import exists, expanduser, splitext, basename, abspath
 from typing import Any
@@ -23,6 +25,28 @@ def _is_gdal_hdf5_plugin_error(error: Exception) -> bool:
         or "not recognized as being in a supported file format" in message
         or "driver HDF5" in message
     )
+
+
+def _quarantine_and_remove_corrupt_file(filepath: str) -> None:
+    """Atomically move a corrupt file aside before unlinking so concurrent readers never see a half-unlinked file."""
+    expanded = abspath(expanduser(filepath))
+    quarantine_path = f"{expanded}.corrupt.{os.getpid()}.{time.time_ns()}"
+    try:
+        os.replace(expanded, quarantine_path)
+    except FileNotFoundError:
+        return
+    except OSError as err:
+        if err.errno == errno.ENOENT:
+            return
+        quarantine_path = expanded
+
+    try:
+        os.remove(quarantine_path)
+    except FileNotFoundError:
+        pass
+    except OSError as err:
+        if err.errno != errno.ENOENT:
+            logger.warning(f"Failed to remove quarantined corrupt file {quarantine_path}: {err}")
 
 
 class GEOS5FPGranule:
@@ -144,15 +168,13 @@ class GEOS5FPGranule:
                     )
                 except Exception as nc_err:
                     logger.error(nc_err)
-                    if exists(self.filename):
-                        os.remove(self.filename)
+                    _quarantine_and_remove_corrupt_file(self.filename)
                     raise GEOS5FPGranuleNotAvailable(
                         f"removed corrupted GEOS-5 FP file: {self.filename}"
                     ) from nc_err
             else:
                 logger.error(e)
-                if exists(self.filename):
-                    os.remove(self.filename)
+                _quarantine_and_remove_corrupt_file(self.filename)
                 raise GEOS5FPGranuleNotAvailable(
                     f"removed corrupted GEOS-5 FP file: {self.filename}"
                 ) from e
