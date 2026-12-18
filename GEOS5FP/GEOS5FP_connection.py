@@ -1,3 +1,4 @@
+from collections import OrderedDict
 from contextlib import contextmanager
 import errno
 import hashlib
@@ -327,6 +328,35 @@ def _publish_staged_file(staged_filename: str, destination_filename: str) -> Non
         _safe_remove(temporary_filename)
 
 
+
+DEFAULT_RASTER_CACHE_MAX_ENTRIES = 128
+
+def _make_geometry_cache_key(geometry: Any):
+    if geometry is None:
+        return (None,)
+    geom = getattr(geometry, "geometry", geometry)
+    parts = [type(geom).__qualname__]
+    for attr in ("crs", "shape", "bounds", "cell_size", "wkt"):
+        if hasattr(geom, attr):
+            try:
+                val = getattr(geom, attr)
+                if callable(val):
+                    continue
+                if isinstance(val, (list, tuple)):
+                    val = tuple(val)
+                parts.append((attr, str(val)))
+            except Exception:
+                continue
+    if hasattr(geom, "wkb_hex"):
+        try:
+            parts.append(("wkb_hex", geom.wkb_hex))
+        except Exception:
+            pass
+    if len(parts) == 1:
+        parts.append(("repr", repr(geom)))
+    return tuple(parts)
+
+
 class GEOS5FPConnection:
     DEFAULT_URL_BASE = "https://portal.nccs.nasa.gov/datashare/gmao/geos-fp/das"
     DEFAULT_TIMEOUT_SECONDS = 500
@@ -367,7 +397,8 @@ class GEOS5FPConnection:
         self.download_directory = download_directory
         self.remote = remote
         self._listings = {}
-        self._raster_cache = {}
+        self._raster_cache = OrderedDict()
+        self._raster_cache_max_entries = DEFAULT_RASTER_CACHE_MAX_ENTRIES
         self.listing_ttl_seconds = effective_ttl
         self.cache_ttl_seconds = effective_ttl
         self.lock_timeout_seconds = float(lock_timeout_seconds)
@@ -939,7 +970,7 @@ class GEOS5FPConnection:
             granule.filename_absolute,
             mtime_ns,
             variable,
-            id(geometry) if geometry is not None else None,
+            _make_geometry_cache_key(geometry),
             resampling,
             min_value,
             max_value,
@@ -947,6 +978,7 @@ class GEOS5FPConnection:
         )
 
         if cache_key in self._raster_cache:
+            self._raster_cache.move_to_end(cache_key)
             return self._raster_cache[cache_key]
 
         data = granule.read(
@@ -958,6 +990,9 @@ class GEOS5FPConnection:
             exclude_values=exclude_values,
         )
         self._raster_cache[cache_key] = data
+        self._raster_cache.move_to_end(cache_key)
+        while len(self._raster_cache) > self._raster_cache_max_entries:
+            self._raster_cache.popitem(last=False)
         return data
 
     def variable(

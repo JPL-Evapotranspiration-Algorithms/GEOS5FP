@@ -565,4 +565,83 @@ Assimilation Office (GMAO) at NASA Goddard Space Flight Center through the
 NASA Center for Climate Simulation (NCCS).
 ```
 
-For more information about GEOS-5 FP, visit: https://gmao.gsfc.nasa.gov/GEOS/
+For more information about GEOS-5 FP, visit: https://gmao.gsfc.nasa.gov/GEOS/## CMR Integration & Concurrency (Upstream Stack)
+
+`GEOS5FP` does not query NASA's Common Metadata Repository (CMR) directly; its active data-access paths are NASA NCCS HTTP granule hosting (`https://portal.nccs.nasa.gov/datashare/gmao/geos-fp/das`) and OPeNDAP (`https://opendap.nccs.nasa.gov/dods/GEOS-5/fp/0.25_deg/assim`). In coordinated `ECOv003` pipelines, upstream `harmonized-landsat-sentinel` (`v2.6.0`) handles CMR discovery and cross-process gating alongside `GEOS5FP`'s local HTTP/OPeNDAP concurrency controls.
+
+### CMR Endpoints, Headers & Caching Reference
+
+| Component | Endpoint / Value | Role & Notes |
+| :--- | :--- | :--- |
+| **Active CMR Query Endpoint** | `https://cmr.earthdata.nasa.gov/search/granules.umm_json` | HTTP `GET` queries with `CMR-Search-After` cursor pagination (`page_size=2000`). |
+| **Base CMR Search Endpoint** | `https://cmr.earthdata.nasa.gov/search` | Assigned to `HLS2Connection.URL`. |
+| **Compatibility Endpoints** | `CMR_GRANULES_JSON_URL`, `CMR_STAC_URL` | Retained in upstream constants; not used by the active UMM-JSON query path. |
+| **Default `Client-Id`** | `hls-client` (CMR) / `JPL-ECOSTRESS-C3-PGE` (`GEOS5FP`) | Identifies upstream/downstream callers on requests. |
+| **Collections & Cache Key** | `HLSL30.v2.0` (`C2021957657-LPCLOUD`), `HLSS30.v2.0` (`C2021957295-LPCLOUD`) | Keyed by `(concept_ids, tile, start_temporal, end_temporal, granule_ids)` into SHA-256 `.cmr_cache/<sha256>.json` entries with `_FileLock` and atomic `os.replace()`. |
+| **Transient Retry Policy** | `429`, `500`, `502`, `503`, `504` | Exponential backoff with jitter and pooled per-thread sessions. |
+
+### How Concurrency Is Handled
+
+* **Cross-process slot leasing (CMR layer):** Coordinates aggregate in-flight slots across OS processes using `.lease` files under `<cache_directory>/.cmr_slots/`, with stale-lease eviction and jittered backoff on contention.
+* **In-process & shared-storage coordination (`GEOS5FP`):** Uses lock-free fast-path cache checks, double-checked `_FileLock` (`fcntl.flock` with `O_CREAT | O_EXCL` fallback), a shared on-disk listing cache under `<download_directory>/.cache/listings/`, bounded per-instance `_raster_cache` memoization with content-based geometry keys, and bounded HTTP/OPeNDAP semaphores.
+
+### Concurrency Defaults & Parameterization
+
+| Parameter / Env Var | Default | Scope | Purpose |
+| :--- | :--- | :--- | :--- |
+| `concurrency_quota` / `HLS_CONCURRENCY_QUOTA` | `30` | Cross-process (CMR) | Caps aggregate in-flight CMR slots across workers. |
+| `enable_cross_process_gate` | `True` | `HLS_CMR_query()` | Toggles file-slot lease gating across processes. |
+| `semaphore` / `HLS_MAX_CONCURRENT_REQUESTS` | `8` | In-process threads (CMR) | Local `threading.Semaphore` limit per Python process. |
+| `HLS_CROSS_PROCESS_GATE_TIMEOUT_SECONDS` | `30.0` | Cross-process gate | Wait budget before warning and applying jittered backoff. |
+| `HLS_CROSS_PROCESS_SLOT_TTL_SECONDS` | `120.0` | Cross-process gate | Stale `.lease` eviction age after crashed workers. |
+| `HLS_SESSION_POOL_SIZE` | `16` | Per-thread HTTP pool | Connection pool size on reused `requests.Session` adapters. |
+| `max_concurrent_requests` | `8` | `GEOS5FPConnection` | Bounds HTTP and OPeNDAP semaphores in `GEOS5FP`. |
+| `lock_timeout_seconds` / `stale_lock_seconds` | `60.0` / `180.0` | `GEOS5FPConnection` | Bounds `_FileLock` acquisition and stale lockfile eviction. |
+| `cache_ttl_seconds` / `listing_ttl_seconds` | `600.0` | `GEOS5FPConnection` | TTL for shared on-disk and in-memory directory listings. |
+
+## Shared-Storage Cache Artifacts & Retention
+
+* **`.lock` sidecars (`<granule>.nc4.lock`, `<listing>.json.lock`):** Created during cache misses or listing refreshes and normally removed on release (for `O_EXCL` fallback) or left as metadata files (for `flock`). Stale locks older than `stale_lock_seconds` (`180.0s`) are automatically evicted.
+* **Listing cache (`<download_directory>/.cache/listings/*.json`):** Shared across processes with TTL `cache_ttl_seconds` (`600.0s`). Safe to purge between runs; pass `refresh=True` to bypass.
+* **Quarantined granules (`*.corrupt.<pid>.<ns>`):** Temporarily renamed before removal when validation or reading fails.
+
+
+## CMR Integration & Concurrency (Upstream Stack)
+
+`GEOS5FP` does not query NASA's Common Metadata Repository (CMR) directly; its active data-access paths are NASA NCCS HTTP granule hosting (`https://portal.nccs.nasa.gov/datashare/gmao/geos-fp/das`) and OPeNDAP (`https://opendap.nccs.nasa.gov/dods/GEOS-5/fp/0.25_deg/assim`). In coordinated `ECOv003` pipelines, upstream `harmonized-landsat-sentinel` (`v2.6.0`) handles CMR discovery and cross-process gating alongside `GEOS5FP`'s local HTTP/OPeNDAP concurrency controls.
+
+### CMR Endpoints, Headers & Caching Reference
+
+| Component | Endpoint / Value | Role & Notes |
+| :--- | :--- | :--- |
+| **Active CMR Query Endpoint** | `https://cmr.earthdata.nasa.gov/search/granules.umm_json` | HTTP `GET` queries with `CMR-Search-After` cursor pagination (`page_size=2000`). |
+| **Base CMR Search Endpoint** | `https://cmr.earthdata.nasa.gov/search` | Assigned to `HLS2Connection.URL`. |
+| **Compatibility Endpoints** | `CMR_GRANULES_JSON_URL`, `CMR_STAC_URL` | Retained in upstream constants; not used by the active UMM-JSON query path. |
+| **Default `Client-Id`** | `hls-client` (CMR) / `JPL-ECOSTRESS-C3-PGE` (`GEOS5FP`) | Identifies upstream/downstream callers on requests. |
+| **Collections & Cache Key** | `HLSL30.v2.0` (`C2021957657-LPCLOUD`), `HLSS30.v2.0` (`C2021957295-LPCLOUD`) | Keyed by `(concept_ids, tile, start_temporal, end_temporal, granule_ids)` into SHA-256 `.cmr_cache/<sha256>.json` entries with `_FileLock` and atomic `os.replace()`. |
+| **Transient Retry Policy** | `429`, `500`, `502`, `503`, `504` | Exponential backoff with jitter and pooled per-thread sessions. |
+
+### How Concurrency Is Handled
+
+* **Cross-process slot leasing (CMR layer):** Coordinates aggregate in-flight slots across OS processes using `.lease` files under `<cache_directory>/.cmr_slots/`, with stale-lease eviction and jittered backoff on contention.
+* **In-process & shared-storage coordination (`GEOS5FP`):** Uses lock-free fast-path cache checks, double-checked `_FileLock` (`fcntl.flock` with `O_CREAT | O_EXCL` fallback), a shared on-disk listing cache under `<download_directory>/.cache/listings/`, bounded per-instance `_raster_cache` memoization with content-based geometry keys, and bounded HTTP/OPeNDAP semaphores.
+
+### Concurrency Defaults & Parameterization
+
+| Parameter / Env Var | Default | Scope | Purpose |
+| :--- | :--- | :--- | :--- |
+| `concurrency_quota` / `HLS_CONCURRENCY_QUOTA` | `30` | Cross-process (CMR) | Caps aggregate in-flight CMR slots across workers. |
+| `enable_cross_process_gate` | `True` | `HLS_CMR_query()` | Toggles file-slot lease gating across processes. |
+| `semaphore` / `HLS_MAX_CONCURRENT_REQUESTS` | `8` | In-process threads (CMR) | Local `threading.Semaphore` limit per Python process. |
+| `HLS_CROSS_PROCESS_GATE_TIMEOUT_SECONDS` | `30.0` | Cross-process gate | Wait budget before warning and applying jittered backoff. |
+| `HLS_CROSS_PROCESS_SLOT_TTL_SECONDS` | `120.0` | Cross-process gate | Stale `.lease` eviction age after crashed workers. |
+| `HLS_SESSION_POOL_SIZE` | `16` | Per-thread HTTP pool | Connection pool size on reused `requests.Session` adapters. |
+| `max_concurrent_requests` | `8` | `GEOS5FPConnection` | Bounds HTTP and OPeNDAP semaphores in `GEOS5FP`. |
+| `lock_timeout_seconds` / `stale_lock_seconds` | `60.0` / `180.0` | `GEOS5FPConnection` | Bounds `_FileLock` acquisition and stale lockfile eviction. |
+| `cache_ttl_seconds` / `listing_ttl_seconds` | `600.0` | `GEOS5FPConnection` | TTL for shared on-disk and in-memory directory listings. |
+
+### Shared-Storage Cache Artifacts & Retention
+
+* **`.lock` sidecars (`<granule>.nc4.lock`, `<listing>.json.lock`):** Created during cache misses or listing refreshes and normally removed on release (for `O_EXCL` fallback) or left as metadata files (for `flock`). Stale locks older than `stale_lock_seconds` (`180.0s`) are automatically evicted.
+* **Listing cache (`<download_directory>/.cache/listings/*.json`):** Shared across processes with TTL `cache_ttl_seconds` (`600.0s`). Safe to purge between runs; pass `refresh=True` to bypass.
+* **Quarantined granules (`*.corrupt.<pid>.<ns>`):** Temporarily renamed before removal when validation or reading fails.
