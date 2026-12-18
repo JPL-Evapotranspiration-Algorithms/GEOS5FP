@@ -1,10 +1,16 @@
-import requests
+import threading
 from bs4 import BeautifulSoup
-from requests.adapters import HTTPAdapter
 from requests.auth import HTTPBasicAuth
-from urllib3 import Retry
 
-from .constants import DEFAULT_READ_TIMEOUT, DEFAULT_RETRIES
+from .constants import (
+    DEFAULT_CLIENT_ID,
+    DEFAULT_MAX_CONCURRENT_REQUESTS,
+    DEFAULT_READ_TIMEOUT,
+    DEFAULT_RETRIES,
+)
+from .create_robust_session import create_robust_session
+
+_DEFAULT_LISTING_SEMAPHORE = threading.Semaphore(DEFAULT_MAX_CONCURRENT_REQUESTS)
 
 
 def HTTP_listing(
@@ -13,19 +19,11 @@ def HTTP_listing(
         retries: int = None,
         username: str = None,
         password: str = None,
+        client_id: str = DEFAULT_CLIENT_ID,
+        semaphore: threading.Semaphore = None,
         **kwargs):
     """
-    Get the directory listing from an FTP-like HTTP data dissemination system.
-    There is no standard for listing directories over HTTP, and this was designed
-    for use with the USGS data dissemination system.
-    HTTP connections are typically made for brief, single-use periods of time.
-    :param url: URL of URL HTTP directory
-    :param timeout:
-    :param retries:
-    :param username: username string (optional)
-    :param password: password string (optional)
-    :param kwargs:
-    :return:
+    Get the directory listing from an HTTP data dissemination system.
     """
     if timeout is None:
         timeout = DEFAULT_READ_TIMEOUT
@@ -33,31 +31,20 @@ def HTTP_listing(
     if retries is None:
         retries = DEFAULT_RETRIES
 
-    retries = Retry(
-        total=retries,
-        backoff_factor=3,
-        status_forcelist=[500, 502, 503, 504]
-    )
+    auth = HTTPBasicAuth(username, password) if (username is not None and password is not None) else None
+    sem = semaphore if semaphore is not None else _DEFAULT_LISTING_SEMAPHORE
 
-    if not username is None and not password is None:
-        auth = HTTPBasicAuth(username, password)
-    else:
-        auth = None
+    with sem:
+        with create_robust_session(client_id=client_id, retries=retries) as s:
+            response = s.get(
+                url,
+                auth=auth,
+                timeout=timeout,
+            )
+            response.raise_for_status()
 
-    with requests.Session() as s:
-        # too many retries in too short a time may cause the server to refuse connections
-        s.mount('http://', HTTPAdapter(max_retries=retries))
-        response = s.get(
-            url,
-            auth=auth,
-            timeout=timeout
-        )
-
-    # there was a conflict between Unicode markup and from_encoding
     soup = BeautifulSoup(response.text, 'html.parser')
     links = list(soup.find_all('a', href=True))
-
-    # get directory names from links on http site
     directories = [link['href'].replace('/', '') for link in links]
 
     return directories
