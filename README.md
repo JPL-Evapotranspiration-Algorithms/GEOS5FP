@@ -1,5 +1,11 @@
 # `GEOS5FP` Python Package
 
+[![CI](https://github.com/JPL-Evapotranspiration-Algorithms/GEOS5FP/actions/workflows/ci.yml/badge.svg)](https://github.com/JPL-Evapotranspiration-Algorithms/GEOS5FP/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/GEOS5FP.svg)](https://pypi.org/project/GEOS5FP/)
+[![Python](https://img.shields.io/pypi/pyversions/GEOS5FP.svg)](https://pypi.org/project/GEOS5FP/)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Citation](https://img.shields.io/badge/cite-CITATION.cff-informational.svg)](CITATION.cff)
+
 The `GEOS5FP` Python package provides programmatic retrieval, spatio-temporal interpolation, empirical downscaling, and tabular extraction for NASA's near-real-time **GEOS-5 Forward Processing (GEOS-5 FP)** meteorological assimilation products.
 
 [Gregory H. Halverson](https://github.com/gregory-halverson-jpl) (they/them)<br>
