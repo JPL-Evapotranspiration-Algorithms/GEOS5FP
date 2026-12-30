@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+title: "GEOS5FP"
+abstract: "Python package for programmatic retrieval, spatio-temporal interpolation, empirical downscaling, and tabular extraction of NASA GEOS-5 Forward Processing (GEOS-5 FP) meteorological assimilation products."
+type: software
+authors:
+  - family-names: "Halverson"
+    given-names: "Gregory H."
+    email: "gregory.h.halverson@jpl.nasa.gov"
+    affiliation: "NASA Jet Propulsion Laboratory"
+version: "2.28.1"
+date-released: "2026-12-30"
+license: "Apache-2.0"
+repository-code: "https://github.com/JPL-Evapotranspiration-Algorithms/GEOS5FP"
+url: "https://github.com/JPL-Evapotranspiration-Algorithms/GEOS5FP"
+keywords:
+  - "GEOS-5 FP"
+  - "meteorology"
+  - "remote sensing"
+  - "OPeNDAP"
+  - "downscaling"
+  - "NASA"

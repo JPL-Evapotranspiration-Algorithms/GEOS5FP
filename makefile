@@ -79,10 +79,20 @@ colima-reset:
 	colima delete -f
 	colima start --vm-type=vz --vz-rosetta=true --cpu 6 --memory 16 --disk 100
 
-# Pack repository context for LLM review
+# Pack repository context for LLM review (split Markdown shards)
 repomix:
-	npx repomix -o $(PACKAGE_NAME)-repomix.xml --ignore "**/*.csv,!GEOS5FP/variables.csv,**/*.ipynb,experiments/**,guides/**,notes/**,performance/**,LICENSE,*-repomix*.xml" --copy
-
+	@set -e; \
+	IGNORE='**/*.csv,!GEOS5FP/variables.csv,**/*.ipynb,experiments/**,guides/**,notes/**,performance/**,LICENSE,*-repomix*.xml,*-repomix*.md'; \
+	npx repomix --style markdown -o $(PACKAGE_NAME)-core-repomix.md \
+		--include "README.md,CHANGELOG.md,CITATION.cff,makefile,pyproject.toml,pytest.ini,.github/workflows/**,GEOS5FP/**" \
+		--ignore "$$IGNORE"; \
+	npx repomix --style markdown -o $(PACKAGE_NAME)-tests-examples-repomix.md \
+		--include "tests/**,examples/**" \
+		--ignore "$$IGNORE"; \
+	printf "Attach both shards in order:\n- %s\n- %s\n" \
+		"$(PACKAGE_NAME)-core-repomix.md" \
+		"$(PACKAGE_NAME)-tests-examples-repomix.md" | pbcopy
+		
 # Generate release commit history patch
 generate-history:
 	fish -c ' \
